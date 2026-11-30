@@ -31,7 +31,7 @@ export const officialConfigured = (a: Admin) => !!a.cfg.accessToken && !!a.cfg.p
 
 export async function targets(a: Admin): Promise<{ id: string; label: string; kind: "personal" | "official" }[]> {
   const rows = (await listAccounts(a.base)).map((x) => ({ id: x.id, label: x.label, kind: "personal" as const }));
-  return officialConfigured(a) ? [...rows, { id: OFFICIAL, label: "الرقم الرسمي (Cloud API)", kind: "official" as const }] : rows;
+  return officialConfigured(a) ? [...rows, { id: OFFICIAL, label: "رقم التسويق (Cloud API)", kind: "official" as const }] : rows;
 }
 
 export async function target(a: Admin, id: string | null | undefined): Promise<Target | null> {
@@ -42,7 +42,7 @@ export async function target(a: Admin, id: string | null | undefined): Promise<T
     return {
       id: OFFICIAL,
       kind: "official",
-      label: "الرقم الرسمي",
+      label: "رقم التسويق",
       store,
       state: scopeRaw(a.base, "off:"),
       resolve: normalizePhone,
