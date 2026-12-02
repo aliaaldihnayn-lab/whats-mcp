@@ -5,6 +5,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { Graph, GraphError, normalizePhone } from "./graph";
 import type { Store, StoredMessage } from "./store";
 import { renderTemplateText } from "./template-text";
+import { BusyError, makeLimiter, TooSlowError } from "./limits";
 
 /** canSend: false registers the read tools only, for read-only keys. */
 type Deps = { graph: Graph; store: Store; canSend?: boolean };
@@ -42,7 +43,26 @@ function line(m: StoredMessage, names: Record<string, string | undefined> = {}):
   return `[${when} UTC] ${who}: ${body}${media}${status}${reply}  {id: ${m.id}}`;
 }
 
+// One limiter per server instance (module level), so every request on it shares the same cap.
+const runLimited = makeLimiter(4, 15_000);
+const TOOL_TIMEOUT_MS = 25_000;
+
+/** Every tool runs through the limiter: at most 4 at once, each stopped after 25 seconds. */
+function limitTools(server: McpServer) {
+  const original = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
+  (server as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (name, config, cb) =>
+    original(name, config, async (...args: unknown[]) => {
+      try {
+        return await runLimited(() => (cb as (...a: unknown[]) => Promise<unknown>)(...args), TOOL_TIMEOUT_MS);
+      } catch (e) {
+        if (e instanceof BusyError || e instanceof TooSlowError) return fail(e.message);
+        throw e;
+      }
+    });
+}
+
 export function registerTools(server: McpServer, { graph, store, canSend = true }: Deps) {
+  limitTools(server);
   // Wraps a send so the outgoing message lands in the cache like webhook-received ones.
   async function recordOutgoing(to: string, res: { messageId: string; waId?: string }, partial: Partial<StoredMessage>) {
     const waId = res.waId ?? normalizePhone(to);
