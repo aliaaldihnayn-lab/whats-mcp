@@ -78,6 +78,8 @@ While pre-1.0, minor bumps may include breaking changes (per semver spec).
 
 The Vercel project behind `whats-delta.vercel.app` deploys from `ziadahapp-a11y/whats`, not from this repo: the Vercel GitHub App installed on `aliaaldihnayn-lab` belongs to a different Vercel team, so the project cannot be linked here.
 
-After every change that should go live, push it here as usual, then run `scripts/sync-deploy-repo.sh` from the repo root with that commit checked out. It copies the tree into `whats` main as one normal commit (no force push) and Vercel redeploys. Confirm with `https://whats-delta.vercel.app/api/version`: its `commit` becomes the new sync commit.
+> **STOP: do not run `scripts/sync-deploy-repo.sh` without the owner's explicit approval for that specific sync.**
+> `ziadahapp-a11y/whats` main is now ahead of this repo (Zaid's work lands there directly) and it deploys **two** production projects: `ziadahwhats` (Zaid, whats-delta.vercel.app) and `ziadah-campaigns` (the marketing number). A sync copies this repo's tree over `whats` main, so it can replace newer production code on both numbers with older files.
+> Before any sync: (1) diff this repo's HEAD against current `whats` main and list every file that would change; (2) show that list to the owner; (3) sync only after the owner approves it. Do not rely on the script to protect production: on this branch it has no deletion guard, and no version of it blocks overwrites.
 
-This is a standing instruction from the owner: do it directly after each update, without asking again. Never read or print the project's environment variable values.
+The previous standing instruction to sync after every change, without asking, is withdrawn (2026-12-02). Never read or print the project's environment variable values.
